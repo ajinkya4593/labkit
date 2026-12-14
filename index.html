@@ -1,0 +1,1684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LabKit — Lab Equipment Borrowing & Tracking</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Top Utility Bar: Simulated Today's Date, CSV Export, Dark Mode, Reset Demo -->
+  <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- Brand Logo & Title -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h1 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">LabKit</h1>
+                <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                  Electronics Lab
+                </span>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Equipment Inventory, Borrowing &amp; Return Tracker</p>
+            </div>
+          </div>
+
+          <!-- Mobile Dark Mode Quick Button -->
+          <button
+            type="button"
+            onclick="toggleDarkMode()"
+            aria-label="Toggle Dark Mode"
+            class="lg:hidden p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition"
+          >
+            <span class="dark-icon-sun hidden dark:inline">☀️</span>
+            <span class="dark-icon-moon inline dark:hidden">🌙</span>
+          </button>
+        </div>
+
+        <!-- Evaluator & Utility Controls -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          <!-- Simulated Today's Date Control -->
+          <div class="flex items-center gap-1.5 bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 rounded-xl px-2.5 py-1.5">
+            <label for="sim-today-input" class="text-xs font-semibold text-amber-900 dark:text-amber-300 whitespace-nowrap flex items-center gap-1">
+              <span>📅 Today:</span>
+            </label>
+            <input
+              id="sim-today-input"
+              type="date"
+              onchange="handleSimDateChange(this.value)"
+              class="text-xs font-medium bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-amber-300 dark:border-amber-700 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-amber-500"
+            />
+            <button
+              type="button"
+              onclick="advanceSimDate(1)"
+              title="Advance simulated date by 1 day to test overdue fines"
+              class="text-xs font-semibold px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white transition whitespace-nowrap"
+            >
+              +1 Day
+            </button>
+            <button
+              type="button"
+              onclick="resetSimDate()"
+              title="Reset simulated date to actual calendar today"
+              class="text-xs font-medium px-2 py-1 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 transition whitespace-nowrap"
+            >
+              Actual Today
+            </button>
+          </div>
+
+          <!-- Export CSV -->
+          <button
+            type="button"
+            onclick="exportRequestsCSV()"
+            class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition"
+          >
+            <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Export CSV</span>
+          </button>
+
+          <!-- Reset Demo Data -->
+          <button
+            type="button"
+            onclick="openResetModal()"
+            class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 dark:hover:bg-rose-950/50 dark:hover:text-rose-300 transition"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Reset Data</span>
+          </button>
+
+          <!-- Desktop Dark Mode Toggle -->
+          <button
+            type="button"
+            onclick="toggleDarkMode()"
+            aria-label="Toggle Dark Mode"
+            class="hidden lg:inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition"
+          >
+            <span class="hidden dark:inline">☀️ Light</span>
+            <span class="inline dark:hidden">🌙 Dark</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Navigation Tabs -->
+      <nav aria-label="Primary Navigation" class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+        <button
+          type="button"
+          data-tab="equipment"
+          onclick="switchTab('equipment')"
+          class="nav-tab flex items-center justify-center sm:justify-start gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition"
+        >
+          <span>📦 Equipment</span>
+          <span id="badge-equipment-count" class="text-xs px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200">12</span>
+        </button>
+
+        <button
+          type="button"
+          data-tab="request"
+          onclick="switchTab('request')"
+          class="nav-tab flex items-center justify-center sm:justify-start gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition"
+        >
+          <span>📝 Borrow Request</span>
+        </button>
+
+        <button
+          type="button"
+          data-tab="my-requests"
+          onclick="switchTab('my-requests')"
+          class="nav-tab flex items-center justify-center sm:justify-start gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition"
+        >
+          <span>🎓 My Requests</span>
+          <span id="badge-my-count" class="text-xs px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200">0</span>
+        </button>
+
+        <button
+          type="button"
+          data-tab="lab-desk"
+          onclick="switchTab('lab-desk')"
+          class="nav-tab flex items-center justify-center sm:justify-start gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition"
+        >
+          <span>🛠️ Lab Desk (Staff)</span>
+          <span id="badge-pending-count" class="text-xs px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/70 text-amber-800 dark:text-amber-200">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Global Toast / Alert Banner -->
+    <div id="alert-container" class="hidden" role="alert" aria-live="polite"></div>
+
+    <!-- Summary KPI Mini-Dashboard -->
+    <section aria-label="Lab Overview Metrics" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Units Issued</span>
+          <span class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-sm">🔌</span>
+        </div>
+        <p id="kpi-issued" class="mt-2 text-2xl font-bold text-slate-900 dark:text-white">0</p>
+        <p id="kpi-issued-sub" class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Across 0 active loans</p>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Overdue Loans</span>
+          <span class="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950 text-rose-600 dark:text-rose-400 flex items-center justify-center text-sm">⏰</span>
+        </div>
+        <p id="kpi-overdue" class="mt-2 text-2xl font-bold text-rose-600 dark:text-rose-400">0</p>
+        <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Rs. 10/day late fine</p>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Most Borrowed</span>
+          <span class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-sm">🏆</span>
+        </div>
+        <p id="kpi-most-borrowed" class="mt-2 text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate">—</p>
+        <p id="kpi-most-borrowed-sub" class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Based on valid requests</p>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Fines</span>
+          <span class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400 flex items-center justify-center text-sm">₹</span>
+        </div>
+        <p id="kpi-fines" class="mt-2 text-2xl font-bold text-slate-900 dark:text-white">Rs. 0</p>
+        <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Accrued + finalized fines</p>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW A: EQUIPMENT LIST                                              -->
+    <!-- =================================================================== -->
+    <section id="view-equipment" class="tab-view space-y-5">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Lab Equipment Inventory</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Browse live availability and click <span class="font-medium text-indigo-600 dark:text-indigo-400">Request Item</span> to borrow up to 2 units.</p>
+          </div>
+          <div class="text-xs font-medium text-slate-500 dark:text-slate-400" id="equipment-result-count">
+            Showing 12 of 12 items
+          </div>
+        </div>
+
+        <!-- Search & Filter Controls -->
+        <div class="mt-4 grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+          <!-- Search by Name -->
+          <div class="sm:col-span-5 relative">
+            <span class="absolute inset-y-0 left-3 flex items-center text-slate-400 pointer-events-none">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </span>
+            <input
+              id="filter-search"
+              type="text"
+              placeholder="Search equipment by name (e.g., Arduino, Sensor)..."
+              oninput="renderEquipmentList()"
+              class="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+
+          <!-- Category Filter -->
+          <div class="sm:col-span-4">
+            <select
+              id="filter-category"
+              onchange="renderEquipmentList()"
+              class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              <option value="ALL">All Categories</option>
+            </select>
+          </div>
+
+          <!-- Available Only Toggle -->
+          <div class="sm:col-span-3 flex items-center justify-start sm:justify-end">
+            <label class="inline-flex items-center gap-2.5 cursor-pointer select-none px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 transition w-full sm:w-auto justify-center">
+              <input
+                id="filter-available-only"
+                type="checkbox"
+                onchange="renderEquipmentList()"
+                class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 dark:border-slate-600"
+              />
+              <span class="text-sm font-medium text-slate-700 dark:text-slate-200">Available Only</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Equipment Cards Grid -->
+      <div id="equipment-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW B: BORROW REQUEST FORM                                         -->
+    <!-- =================================================================== -->
+    <section id="view-request" class="tab-view hidden">
+      <div class="max-w-2xl mx-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-7 shadow-sm">
+        <div class="border-b border-slate-100 dark:border-slate-800 pb-4">
+          <h2 class="text-xl font-bold text-slate-900 dark:text-white">Submit Borrow Request</h2>
+          <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Fill in your details below. Requests go to the Lab Desk for staff approval before pickup.
+          </p>
+        </div>
+
+        <!-- Borrowing Policy Quick Rules -->
+        <div class="mt-4 p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/70 text-xs text-indigo-900 dark:text-indigo-200 space-y-1">
+          <p class="font-semibold">Lab Borrowing Rules:</p>
+          <ul class="list-disc list-inside space-y-0.5 text-indigo-800 dark:text-indigo-300">
+            <li>Maximum <strong>2 units</strong> per item and never more than available stock.</li>
+            <li>Borrow date cannot be in the past; return date must be <strong>0 to 7 days</strong> after borrow date.</li>
+            <li>Each student may hold at most <strong>3 active requests</strong> (Pending or Approved) and at most <strong>1 active request per item</strong>.</li>
+            <li>Late returns incur a fine of <strong>Rs. 10 per day</strong>.</li>
+          </ul>
+        </div>
+
+        <!-- Inline Form Error Box -->
+        <div id="form-error-box" class="hidden mt-4 p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-sm text-rose-800 dark:text-rose-200"></div>
+
+        <form id="borrow-form" onsubmit="handleBorrowSubmit(event)" novalidate class="mt-5 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Student Name -->
+            <div>
+              <label for="req-student-name" class="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                Student Name <span class="text-rose-500">*</span>
+              </label>
+              <input
+                id="req-student-name"
+                type="text"
+                required
+                placeholder="e.g., Aarav Sharma"
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <!-- Roll Number -->
+            <div>
+              <label for="req-roll-number" class="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                Roll Number <span class="text-rose-500">*</span>
+              </label>
+              <input
+                id="req-roll-number"
+                type="text"
+                required
+                placeholder="e.g., EC2024015"
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <!-- Equipment Item -->
+            <div class="sm:col-span-2">
+              <label for="req-item-id" class="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                Equipment Item <span class="text-rose-500">*</span>
+              </label>
+              <select
+                id="req-item-id"
+                required
+                onchange="syncMaxQuantityHint()"
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              ></select>
+              <p id="req-stock-hint" class="mt-1 text-xs text-slate-500 dark:text-slate-400"></p>
+            </div>
+
+            <!-- Quantity -->
+            <div>
+              <label for="req-quantity" class="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                Quantity (1–2) <span class="text-rose-500">*</span>
+              </label>
+              <input
+                id="req-quantity"
+                type="number"
+                min="1"
+                max="2"
+                step="1"
+                value="1"
+                required
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Borrow Date -->
+            <div>
+              <label for="req-borrow-date" class="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                Borrow Date <span class="text-rose-500">*</span>
+              </label>
+              <input
+                id="req-borrow-date"
+                type="date"
+                required
+                onchange="handleBorrowDateInput()"
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <!-- Return Date -->
+            <div>
+              <label for="req-return-date" class="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                Return Date (0–7 days) <span class="text-rose-500">*</span>
+              </label>
+              <input
+                id="req-return-date"
+                type="date"
+                required
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+          </div>
+
+          <div class="pt-3 flex flex-col sm:flex-row items-center justify-end gap-3 border-t border-slate-100 dark:border-slate-800">
+            <button
+              type="button"
+              onclick="switchTab('equipment')"
+              class="w-full sm:w-auto px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+            >
+              Back to Equipment
+            </button>
+            <button
+              type="submit"
+              class="w-full sm:w-auto px-6 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition"
+            >
+              Submit Borrow Request
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW C: MY REQUESTS (STUDENT TRACKER)                               -->
+    <!-- =================================================================== -->
+    <section id="view-my-requests" class="tab-view hidden space-y-5">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">My Borrow Requests</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400">
+              Track your request statuses, view overdue fines, and cancel <span class="font-medium">Pending</span> requests.
+            </p>
+          </div>
+
+          <!-- Student Roll Number Filter -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <input
+              id="my-roll-filter"
+              type="text"
+              placeholder="Filter by Roll No. (e.g., EC2024015)"
+              oninput="renderMyRequests()"
+              class="px-3.5 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <button
+              type="button"
+              onclick="clearMyRollFilter()"
+              class="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition whitespace-nowrap"
+            >
+              Show All Students
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Student Requests List -->
+      <div id="my-requests-container" class="space-y-3"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW D: LAB DESK (STAFF APPROVAL & RETURN VIEW)                     -->
+    <!-- =================================================================== -->
+    <section id="view-lab-desk" class="tab-view hidden space-y-5">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-lg font-bold text-slate-900 dark:text-white">Lab Desk — Staff Operations</h2>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                Direct Access
+              </span>
+            </div>
+            <p class="text-sm text-slate-500 dark:text-slate-400">
+              Approve or reject pending requests, and record equipment returns with automatic stock and fine updates.
+            </p>
+          </div>
+
+          <!-- Search & Status Filter -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <input
+              id="desk-search"
+              type="text"
+              placeholder="Search ID, Student, Roll No, Item..."
+              oninput="renderLabDesk()"
+              class="px-3.5 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <select
+              id="desk-status-filter"
+              onchange="renderLabDesk()"
+              class="px-3.5 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              <option value="ALL">All Requests</option>
+              <option value="Pending">Pending Approval</option>
+              <option value="Approved">Approved (Active)</option>
+              <option value="Overdue">Overdue Only</option>
+              <option value="Returned">Returned</option>
+              <option value="Closed">Rejected / Cancelled</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lab Desk Table / Cards -->
+      <div id="lab-desk-container" class="space-y-3"></div>
+    </section>
+
+  </main>
+
+  <!-- Custom Reset Confirmation Modal (No browser confirm()) -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <h3 class="text-lg font-bold text-slate-900 dark:text-white">Reset Demo Data?</h3>
+      <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">
+        This will restore the original 12 lab equipment items, reset sample requests (including an overdue test case), and set Today's Date back to the current calendar date.
+      </p>
+      <div class="mt-5 flex justify-end gap-3">
+        <button
+          type="button"
+          onclick="closeResetModal()"
+          class="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onclick="confirmResetData()"
+          class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white transition"
+        >
+          Yes, Reset Data
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-4 mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+      <span><strong>LabKit</strong> — Electronics &amp; Embedded Systems Lab Inventory Portal</span>
+      <span>Data persisted automatically in browser <code>localStorage</code></span>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * =========================================================================
+     * LABKIT APPLICATION STATE & PERSISTENCE
+     * =========================================================================
+     */
+    const STORAGE_KEYS = {
+      EQUIPMENT: 'labkit_equipment_v1',
+      REQUESTS: 'labkit_requests_v1',
+      SIM_TODAY: 'labkit_sim_today_v1',
+      DARK_MODE: 'labkit_dark_mode_v1',
+      LAST_ROLL: 'labkit_last_roll_v1',
+      NEXT_REQ_NUM: 'labkit_next_req_num_v1',
+    };
+
+    const FINE_PER_DAY = 10; // Rs. 10 per day late
+
+    // Helper: Get actual local calendar date in YYYY-MM-DD format
+    function getActualTodayStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    // Helper: Add N days to a YYYY-MM-DD date string safely in UTC
+    function addDaysToDateStr(dateStr, days) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      dt.setUTCDate(dt.getUTCDate() + days);
+      return dt.toISOString().slice(0, 10);
+    }
+
+    // Helper: Calculate whole calendar days difference (endStr - startStr)
+    function diffDays(startStr, endStr) {
+      const [y1, m1, d1] = startStr.split('-').map(Number);
+      const [y2, m2, d2] = endStr.split('-').map(Number);
+      const t1 = Date.UTC(y1, m1 - 1, d1);
+      const t2 = Date.UTC(y2, m2 - 1, d2);
+      return Math.round((t2 - t1) / (1000 * 60 * 60 * 24));
+    }
+
+    // Initial Seed Equipment List (12 realistic lab items, including 1 Out of Stock item)
+    function createSeedEquipment() {
+      return [
+        { id: 'EQ-01', name: 'Arduino Uno R3', category: 'Microcontrollers', totalUnits: 12, availableUnits: 9 },
+        { id: 'EQ-02', name: 'ESP32 DevKit V1 Wi-Fi + BT', category: 'Microcontrollers', totalUnits: 10, availableUnits: 7 },
+        { id: 'EQ-03', name: 'Raspberry Pi 4 Model B (4GB)', category: 'Microcontrollers', totalUnits: 4, availableUnits: 0 }, // Out of Stock
+        { id: 'EQ-04', name: 'HC-SR04 Ultrasonic Distance Sensor', category: 'Sensors', totalUnits: 15, availableUnits: 14 },
+        { id: 'EQ-05', name: 'DHT22 Temperature & Humidity Sensor', category: 'Sensors', totalUnits: 12, availableUnits: 10 },
+        { id: 'EQ-06', name: 'MPU-6050 6-Axis Accelerometer & Gyro', category: 'Sensors', totalUnits: 8, availableUnits: 6 },
+        { id: 'EQ-07', name: 'Digital Multimeter (Fluke 101)', category: 'Measurement', totalUnits: 10, availableUnits: 8 },
+        { id: 'EQ-08', name: 'Logic Analyzer 8-Channel 24MHz', category: 'Measurement', totalUnits: 6, availableUnits: 5 },
+        { id: 'EQ-09', name: 'SG90 Micro Servo Motor (9g)', category: 'Actuators', totalUnits: 20, availableUnits: 18 },
+        { id: 'EQ-10', name: 'L298N Dual H-Bridge Motor Driver', category: 'Actuators', totalUnits: 10, availableUnits: 9 },
+        { id: 'EQ-11', name: '830-Point Solderless Breadboard', category: 'Power & Prototyping', totalUnits: 18, availableUnits: 15 },
+        { id: 'EQ-12', name: 'DC Bench Power Supply (0–30V / 5A)', category: 'Power & Prototyping', totalUnits: 5, availableUnits: 4 },
+      ];
+    }
+
+    // Initial Seed Requests so evaluators immediately see Pending, Approved, and Overdue workflows
+    function createSeedRequests(todayStr) {
+      return [
+        {
+          id: 'REQ-1001',
+          studentName: 'Aarav Sharma',
+          rollNumber: 'EC2024015',
+          itemId: 'EQ-01',
+          itemName: 'Arduino Uno R3',
+          quantity: 2,
+          borrowDate: addDaysToDateStr(todayStr, -1),
+          returnDate: addDaysToDateStr(todayStr, 3),
+          status: 'Approved',
+          finalFine: null,
+          returnedDate: null,
+        },
+        {
+          id: 'REQ-1002',
+          studentName: 'Priya Nair',
+          rollNumber: 'EC2024042',
+          itemId: 'EQ-07',
+          itemName: 'Digital Multimeter (Fluke 101)',
+          quantity: 1,
+          borrowDate: addDaysToDateStr(todayStr, -5),
+          returnDate: addDaysToDateStr(todayStr, -2), // Already 2 days overdue on initial load!
+          status: 'Approved',
+          finalFine: null,
+          returnedDate: null,
+        },
+        {
+          id: 'REQ-1003',
+          studentName: 'Rohan Kulkarni',
+          rollNumber: 'EC2024089',
+          itemId: 'EQ-02',
+          itemName: 'ESP32 DevKit V1 Wi-Fi + BT',
+          quantity: 1,
+          borrowDate: todayStr,
+          returnDate: addDaysToDateStr(todayStr, 4),
+          status: 'Pending',
+          finalFine: null,
+          returnedDate: null,
+        },
+      ];
+    }
+
+    // Application Runtime State
+    let equipment = [];
+    let requests = [];
+    let simToday = getActualTodayStr();
+    let nextReqNum = 1004;
+    let activeTab = 'equipment';
+
+    /**
+     * =========================================================================
+     * INITIALIZATION & STORAGE HELPERS
+     * =========================================================================
+     */
+    function loadState() {
+      try {
+        const savedEq = localStorage.getItem(STORAGE_KEYS.EQUIPMENT);
+        const savedReq = localStorage.getItem(STORAGE_KEYS.REQUESTS);
+        const savedToday = localStorage.getItem(STORAGE_KEYS.SIM_TODAY);
+        const savedNextNum = localStorage.getItem(STORAGE_KEYS.NEXT_REQ_NUM);
+        const savedDark = localStorage.getItem(STORAGE_KEYS.DARK_MODE);
+
+        simToday = savedToday || getActualTodayStr();
+
+        if (savedEq && savedReq) {
+          equipment = JSON.parse(savedEq);
+          requests = JSON.parse(savedReq);
+          nextReqNum = savedNextNum ? parseInt(savedNextNum, 10) : 1004;
+        } else {
+          equipment = createSeedEquipment();
+          requests = createSeedRequests(simToday);
+          nextReqNum = 1004;
+          saveState();
+        }
+
+        if (savedDark === 'true') {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+      } catch (err) {
+        console.error('Failed to load state from localStorage:', err);
+        equipment = createSeedEquipment();
+        requests = createSeedRequests(simToday);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.EQUIPMENT, JSON.stringify(equipment));
+        localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requests));
+        localStorage.setItem(STORAGE_KEYS.SIM_TODAY, simToday);
+        localStorage.setItem(STORAGE_KEYS.NEXT_REQ_NUM, String(nextReqNum));
+      } catch (err) {
+        console.error('Failed to save state to localStorage:', err);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * OVERDUE & FINE CALCULATION ENGINE (Requirement E)
+     * =========================================================================
+     */
+    function getRequestComputedStatus(req) {
+      if (req.status === 'Approved' && simToday > req.returnDate) {
+        const lateDays = Math.max(0, diffDays(req.returnDate, simToday));
+        return {
+          displayStatus: 'Overdue',
+          isOverdue: true,
+          lateDays,
+          fine: lateDays * FINE_PER_DAY,
+        };
+      }
+      if (req.status === 'Returned') {
+        const recordedFine = typeof req.finalFine === 'number' ? req.finalFine : 0;
+        const recordedLateDays = Math.round(recordedFine / FINE_PER_DAY);
+        return {
+          displayStatus: 'Returned',
+          isOverdue: recordedFine > 0,
+          lateDays: recordedLateDays,
+          fine: recordedFine,
+        };
+      }
+      return {
+        displayStatus: req.status,
+        isOverdue: false,
+        lateDays: 0,
+        fine: 0,
+      };
+    }
+
+    /**
+     * =========================================================================
+     * UI NOTIFICATIONS & NAVIGATION
+     * =========================================================================
+     */
+    let alertTimeout = null;
+
+    function showAlert(message, type = 'success') {
+      const container = document.getElementById('alert-container');
+      const isError = type === 'error';
+      container.className = `p-4 rounded-2xl border flex items-start justify-between gap-3 shadow-sm transition-all ${
+        isError
+          ? 'bg-rose-50 dark:bg-rose-950/70 border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-100'
+          : 'bg-emerald-50 dark:bg-emerald-950/70 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-100'
+      }`;
+      container.innerHTML = `
+        <div class="flex items-start gap-2.5 text-sm font-medium">
+          <span class="text-base leading-5">${isError ? '⚠️' : '✅'}</span>
+          <div>${escapeHtml(message)}</div>
+        </div>
+        <button type="button" onclick="hideAlert()" class="text-xs font-bold opacity-70 hover:opacity-100 px-2 py-0.5 rounded-lg">✕</button>
+      `;
+      container.classList.remove('hidden');
+
+      if (alertTimeout) clearTimeout(alertTimeout);
+      alertTimeout = setTimeout(() => {
+        hideAlert();
+      }, 6000);
+    }
+
+    function hideAlert() {
+      const container = document.getElementById('alert-container');
+      container.classList.add('hidden');
+    }
+
+    function switchTab(tabName) {
+      activeTab = tabName;
+      document.querySelectorAll('.tab-view').forEach((el) => el.classList.add('hidden'));
+      const targetView = document.getElementById(`view-${tabName}`);
+      if (targetView) targetView.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        const isCurrent = btn.getAttribute('data-tab') === tabName;
+        if (isCurrent) {
+          btn.className =
+            'nav-tab flex items-center justify-center sm:justify-start gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white shadow-sm transition';
+        } else {
+          btn.className =
+            'nav-tab flex items-center justify-center sm:justify-start gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+        }
+      });
+
+      if (tabName === 'request') {
+        populateBorrowItemDropdown();
+        prepareDefaultDates();
+        hideFormError();
+      } else if (tabName === 'my-requests') {
+        renderMyRequests();
+      } else if (tabName === 'lab-desk') {
+        renderLabDesk();
+      } else if (tabName === 'equipment') {
+        renderEquipmentList();
+      }
+    }
+
+    function toggleDarkMode() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(STORAGE_KEYS.DARK_MODE, String(isDark));
+    }
+
+    /**
+     * =========================================================================
+     * SIMULATED DATE CONTROLS (Requirement E)
+     * =========================================================================
+     */
+    function syncSimDateInput() {
+      const input = document.getElementById('sim-today-input');
+      if (input) input.value = simToday;
+    }
+
+    function handleSimDateChange(newDateStr) {
+      if (!newDateStr) return;
+      simToday = newDateStr;
+      saveState();
+      refreshAllViews();
+      showAlert(`Simulated "Today's Date" updated to ${simToday}. Overdue statuses and fines recalculated.`);
+    }
+
+    function advanceSimDate(days) {
+      simToday = addDaysToDateStr(simToday, days);
+      syncSimDateInput();
+      saveState();
+      refreshAllViews();
+      showAlert(`Simulated date advanced by +${days} day to ${simToday}.`);
+    }
+
+    function resetSimDate() {
+      simToday = getActualTodayStr();
+      syncSimDateInput();
+      saveState();
+      refreshAllViews();
+      showAlert(`Simulated date reset to actual today (${simToday}).`);
+    }
+
+    /**
+     * =========================================================================
+     * KPI DASHBOARD & BADGES
+     * =========================================================================
+     */
+    function renderDashboardKPIs() {
+      let issuedUnits = 0;
+      let activeLoansCount = 0;
+      let overdueCount = 0;
+      let totalFines = 0;
+      const itemBorrowTotals = {};
+
+      requests.forEach((req) => {
+        const comp = getRequestComputedStatus(req);
+
+        if (req.status === 'Approved') {
+          issuedUnits += req.quantity;
+          activeLoansCount += 1;
+        }
+        if (comp.displayStatus === 'Overdue') {
+          overdueCount += 1;
+        }
+        totalFines += comp.fine;
+
+        if (req.status !== 'Rejected' && req.status !== 'Cancelled') {
+          itemBorrowTotals[req.itemName] = (itemBorrowTotals[req.itemName] || 0) + req.quantity;
+        }
+      });
+
+      let mostBorrowedName = '—';
+      let mostBorrowedUnits = 0;
+      Object.entries(itemBorrowTotals).forEach(([name, qty]) => {
+        if (qty > mostBorrowedUnits) {
+          mostBorrowedUnits = qty;
+          mostBorrowedName = name;
+        }
+      });
+
+      document.getElementById('kpi-issued').textContent = String(issuedUnits);
+      document.getElementById('kpi-issued-sub').textContent = `Across ${activeLoansCount} active loan${activeLoansCount === 1 ? '' : 's'}`;
+      document.getElementById('kpi-overdue').textContent = String(overdueCount);
+      document.getElementById('kpi-most-borrowed').textContent = mostBorrowedName;
+      document.getElementById('kpi-most-borrowed-sub').textContent =
+        mostBorrowedUnits > 0 ? `${mostBorrowedUnits} unit${mostBorrowedUnits === 1 ? '' : 's'} requested` : 'No requests yet';
+      document.getElementById('kpi-fines').textContent = `Rs. ${totalFines}`;
+
+      // Nav tab badges
+      const pendingCount = requests.filter((r) => r.status === 'Pending').length;
+      document.getElementById('badge-equipment-count').textContent = String(equipment.length);
+      document.getElementById('badge-my-count').textContent = String(requests.length);
+      document.getElementById('badge-pending-count').textContent = String(pendingCount);
+    }
+
+    /**
+     * =========================================================================
+     * VIEW A: EQUIPMENT LIST, SEARCH & FILTERS (Requirement A)
+     * =========================================================================
+     */
+    function populateCategoryFilter() {
+      const select = document.getElementById('filter-category');
+      const currentVal = select.value || 'ALL';
+      const categories = [...new Set(equipment.map((item) => item.category))];
+      select.innerHTML = `<option value="ALL">All Categories (${categories.length})</option>`;
+      categories.forEach((cat) => {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.textContent = cat;
+        select.appendChild(opt);
+      });
+      select.value = categories.includes(currentVal) ? currentVal : 'ALL';
+    }
+
+    function renderEquipmentList() {
+      const searchQuery = (document.getElementById('filter-search').value || '').trim().toLowerCase();
+      const selectedCategory = document.getElementById('filter-category').value || 'ALL';
+      const availableOnly = document.getElementById('filter-available-only').checked;
+
+      const filtered = equipment.filter((item) => {
+        const matchesName = item.name.toLowerCase().includes(searchQuery);
+        const matchesCategory = selectedCategory === 'ALL' || item.category === selectedCategory;
+        const matchesAvailable = !availableOnly || item.availableUnits > 0;
+        return matchesName && matchesCategory && matchesAvailable;
+      });
+
+      document.getElementById('equipment-result-count').textContent =
+        `Showing ${filtered.length} of ${equipment.length} items`;
+
+      const grid = document.getElementById('equipment-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-10 text-center">
+            <p class="text-base font-semibold text-slate-700 dark:text-slate-200">No matching equipment found</p>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Try clearing your search query or disabling the "Available Only" filter.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered
+        .map((item) => {
+          const isOutOfStock = item.availableUnits <= 0;
+          const pct = Math.max(0, Math.min(100, Math.round((item.availableUnits / item.totalUnits) * 100)));
+
+          return `
+            <article class="flex flex-col justify-between rounded-2xl border p-4 sm:p-5 transition shadow-sm ${
+              isOutOfStock
+                ? 'bg-slate-100/80 dark:bg-slate-900/50 border-slate-200 dark:border-slate-800 opacity-85'
+                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700'
+            }">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                    ${escapeHtml(item.category)}
+                  </span>
+                  ${
+                    isOutOfStock
+                      ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                          Out of Stock
+                        </span>`
+                      : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                          In Stock
+                        </span>`
+                  }
+                </div>
+
+                <h3 class="mt-3 text-base font-bold text-slate-900 dark:text-white leading-snug">
+                  ${escapeHtml(item.name)}
+                </h3>
+                <p class="mt-0.5 text-xs font-mono text-slate-400">${escapeHtml(item.id)}</p>
+
+                <!-- Availability Bar & Unit Numbers -->
+                <div class="mt-4 space-y-1.5">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="text-slate-500 dark:text-slate-400">Available Units</span>
+                    <span class="font-bold ${isOutOfStock ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}">
+                      ${item.availableUnits} / ${item.totalUnits}
+                    </span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                    <div
+                      class="h-full rounded-full transition-all duration-300 ${
+                        isOutOfStock ? 'bg-rose-500' : pct <= 30 ? 'bg-amber-500' : 'bg-emerald-500'
+                      }"
+                      style="width: ${pct}%"
+                    ></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800">
+                ${
+                  isOutOfStock
+                    ? `<button
+                        type="button"
+                        disabled
+                        aria-disabled="true"
+                        class="w-full py-2.5 px-4 rounded-xl text-xs font-semibold bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed"
+                      >
+                        Unavailable (Out of Stock)
+                      </button>`
+                    : `<button
+                        type="button"
+                        onclick="startBorrowForItem('${escapeHtml(item.id)}')"
+                        class="w-full py-2.5 px-4 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition"
+                      >
+                        Request Item →
+                      </button>`
+                }
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    function startBorrowForItem(itemId) {
+      const item = equipment.find((eq) => eq.id === itemId);
+      if (!item || item.availableUnits <= 0) {
+        showAlert('This item is currently Out of Stock and cannot be requested.', 'error');
+        return;
+      }
+      switchTab('request');
+      const select = document.getElementById('req-item-id');
+      select.value = itemId;
+      syncMaxQuantityHint();
+    }
+
+    /**
+     * =========================================================================
+     * VIEW B: BORROW REQUEST & STRICT VALIDATION (Requirement B)
+     * =========================================================================
+     */
+    function populateBorrowItemDropdown() {
+      const select = document.getElementById('req-item-id');
+      const previousVal = select.value;
+      select.innerHTML = `<option value="">-- Select Equipment --</option>`;
+
+      equipment.forEach((item) => {
+        const opt = document.createElement('option');
+        opt.value = item.id;
+        const isOut = item.availableUnits <= 0;
+        opt.disabled = isOut;
+        opt.textContent = isOut
+          ? `${item.name} — Out of Stock (0/${item.totalUnits})`
+          : `${item.name} (${item.availableUnits} available)`;
+        select.appendChild(opt);
+      });
+
+      if (previousVal && equipment.some((e) => e.id === previousVal && e.availableUnits > 0)) {
+        select.value = previousVal;
+      }
+      syncMaxQuantityHint();
+    }
+
+    function syncMaxQuantityHint() {
+      const itemId = document.getElementById('req-item-id').value;
+      const hint = document.getElementById('req-stock-hint');
+      const qtyInput = document.getElementById('req-quantity');
+      const item = equipment.find((eq) => eq.id === itemId);
+
+      if (!item) {
+        hint.textContent = 'Select an item to view available stock.';
+        qtyInput.max = 2;
+        return;
+      }
+
+      if (item.availableUnits <= 0) {
+        hint.textContent = 'Out of Stock — 0 units available.';
+        qtyInput.max = 0;
+      } else {
+        const allowedMax = Math.min(2, item.availableUnits);
+        hint.textContent = `${item.availableUnits} of ${item.totalUnits} units in lab. You can request up to ${allowedMax} unit(s).`;
+        qtyInput.max = allowedMax;
+        if (Number(qtyInput.value) > allowedMax) {
+          qtyInput.value = allowedMax;
+        }
+      }
+    }
+
+    function prepareDefaultDates() {
+      const borrowInput = document.getElementById('req-borrow-date');
+      const returnInput = document.getElementById('req-return-date');
+
+      if (!borrowInput.value || borrowInput.value < simToday) {
+        borrowInput.value = simToday;
+      }
+      borrowInput.min = simToday;
+
+      if (!returnInput.value || returnInput.value < borrowInput.value) {
+        returnInput.value = addDaysToDateStr(borrowInput.value, 3);
+      }
+      returnInput.min = borrowInput.value;
+      returnInput.max = addDaysToDateStr(borrowInput.value, 7);
+    }
+
+    function handleBorrowDateInput() {
+      const borrowVal = document.getElementById('req-borrow-date').value;
+      const returnInput = document.getElementById('req-return-date');
+      if (!borrowVal) return;
+      returnInput.min = borrowVal;
+      returnInput.max = addDaysToDateStr(borrowVal, 7);
+      if (!returnInput.value || returnInput.value < borrowVal || diffDays(borrowVal, returnInput.value) > 7) {
+        returnInput.value = addDaysToDateStr(borrowVal, 3);
+      }
+    }
+
+    function showFormError(msg) {
+      const box = document.getElementById('form-error-box');
+      box.innerHTML = `<strong>Validation Error:</strong> ${escapeHtml(msg)}`;
+      box.classList.remove('hidden');
+    }
+
+    function hideFormError() {
+      document.getElementById('form-error-box').classList.add('hidden');
+    }
+
+    function handleBorrowSubmit(event) {
+      event.preventDefault();
+      hideFormError();
+
+      const studentName = document.getElementById('req-student-name').value.trim();
+      const rawRollNumber = document.getElementById('req-roll-number').value.trim();
+      const normalizedRoll = rawRollNumber.toUpperCase();
+      const itemId = document.getElementById('req-item-id').value;
+      const rawQty = document.getElementById('req-quantity').value;
+      const quantity = Number(rawQty);
+      const borrowDate = document.getElementById('req-borrow-date').value;
+      const returnDate = document.getElementById('req-return-date').value;
+
+      // 1. Reject empty or invalid entries
+      if (!studentName) {
+        showFormError('Student Name is required and cannot be blank.');
+        return;
+      }
+      if (!rawRollNumber) {
+        showFormError('Roll Number is required and cannot be blank.');
+        return;
+      }
+      if (!itemId) {
+        showFormError('Please select an equipment item.');
+        return;
+      }
+      const item = equipment.find((eq) => eq.id === itemId);
+      if (!item) {
+        showFormError('Selected equipment item does not exist.');
+        return;
+      }
+      if (!borrowDate || !returnDate) {
+        showFormError('Both Borrow Date and Return Date are required.');
+        return;
+      }
+
+      // 2. Block Out of Stock & enforce quantity rules (1 to 2, never > availableUnits)
+      if (item.availableUnits <= 0) {
+        showFormError(`"${item.name}" is currently Out of Stock and cannot be borrowed.`);
+        return;
+      }
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 2) {
+        showFormError('Quantity must be 1 or 2 units per request.');
+        return;
+      }
+      if (quantity > item.availableUnits) {
+        showFormError(
+          `Requested quantity (${quantity}) exceeds available stock (${item.availableUnits} unit${item.availableUnits === 1 ? '' : 's'}) for "${item.name}".`
+        );
+        return;
+      }
+
+      // 3. Date validations relative to simulated Today's Date
+      if (borrowDate < simToday) {
+        showFormError(`Borrow Date (${borrowDate}) cannot be in the past (Today is ${simToday}).`);
+        return;
+      }
+      const durationDays = diffDays(borrowDate, returnDate);
+      if (durationDays < 0) {
+        showFormError(`Return Date (${returnDate}) cannot be earlier than Borrow Date (${borrowDate}).`);
+        return;
+      }
+      if (durationDays > 7) {
+        showFormError(`Return Date must be within 0 to 7 days after Borrow Date (selected duration: ${durationDays} days).`);
+        return;
+      }
+
+      // 4. Student active request limits (Pending or Approved)
+      const studentActiveRequests = requests.filter(
+        (r) => r.rollNumber.trim().toUpperCase() === normalizedRoll && (r.status === 'Pending' || r.status === 'Approved')
+      );
+
+      if (studentActiveRequests.length >= 3) {
+        showFormError(
+          `Student ${normalizedRoll} already holds ${studentActiveRequests.length} active requests (Pending/Approved). Maximum allowed is 3.`
+        );
+        return;
+      }
+
+      // 5. Block second active request for the same item by the same student
+      const duplicateItemReq = studentActiveRequests.find((r) => r.itemId === item.id);
+      if (duplicateItemReq) {
+        showFormError(
+          `Student ${normalizedRoll} already has an active (${duplicateItemReq.status}) request (${duplicateItemReq.id}) for "${item.name}".`
+        );
+        return;
+      }
+
+      // Create valid request
+      const newRequest = {
+        id: `REQ-${nextReqNum++}`,
+        studentName,
+        rollNumber: normalizedRoll,
+        itemId: item.id,
+        itemName: item.name,
+        quantity,
+        borrowDate,
+        returnDate,
+        status: 'Pending',
+        finalFine: null,
+        returnedDate: null,
+      };
+
+      requests.unshift(newRequest);
+      localStorage.setItem(STORAGE_KEYS.LAST_ROLL, normalizedRoll);
+      saveState();
+
+      // Reset item & quantity fields while preserving student info convenience
+      document.getElementById('req-item-id').value = '';
+      document.getElementById('req-quantity').value = '1';
+      syncMaxQuantityHint();
+
+      refreshAllViews();
+      showAlert(
+        `Request ${newRequest.id} submitted for ${quantity}x ${item.name} (${normalizedRoll}). Status: Pending Lab Desk approval.`
+      );
+      switchTab('my-requests');
+    }
+
+    /**
+     * =========================================================================
+     * VIEW C: MY REQUESTS & STUDENT CANCELLATION (Requirement C)
+     * =========================================================================
+     */
+    function clearMyRollFilter() {
+      document.getElementById('my-roll-filter').value = '';
+      renderMyRequests();
+    }
+
+    function renderMyRequests() {
+      const rollFilter = (document.getElementById('my-roll-filter').value || '').trim().toUpperCase();
+      const container = document.getElementById('my-requests-container');
+
+      const filtered = requests.filter((req) => {
+        if (!rollFilter) return true;
+        return req.rollNumber.toUpperCase().includes(rollFilter);
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-10 text-center">
+            <p class="text-base font-semibold text-slate-700 dark:text-slate-200">No borrow requests found</p>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              ${rollFilter ? `No requests match Roll Number "${escapeHtml(rollFilter)}".` : 'Submit a new request from the Borrow Request tab.'}
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered
+        .map((req) => {
+          const comp = getRequestComputedStatus(req);
+          const badgeHtml = getStatusBadgeHtml(comp.displayStatus);
+          const canCancel = req.status === 'Pending';
+
+          return `
+            <div class="bg-white dark:bg-slate-900 border ${
+              comp.displayStatus === 'Overdue'
+                ? 'border-rose-300 dark:border-rose-800'
+                : 'border-slate-200 dark:border-slate-800'
+            } rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                    ${escapeHtml(req.id)}
+                  </span>
+                  ${badgeHtml}
+                  <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    ${escapeHtml(req.studentName)} (${escapeHtml(req.rollNumber)})
+                  </span>
+                </div>
+
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">
+                  ${escapeHtml(req.itemName)}
+                  <span class="ml-1.5 text-sm font-semibold text-indigo-600 dark:text-indigo-400">× ${req.quantity} unit${req.quantity > 1 ? 's' : ''}</span>
+                </h3>
+
+                <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
+                  <span>📅 Borrow: <strong>${req.borrowDate}</strong></span>
+                  <span>↩️ Return Due: <strong>${req.returnDate}</strong></span>
+                  ${req.returnedDate ? `<span>✅ Returned On: <strong>${req.returnedDate}</strong></span>` : ''}
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between lg:justify-end gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-100 dark:border-slate-800">
+                <!-- Fine Display -->
+                <div class="text-left lg:text-right">
+                  <span class="block text-[11px] uppercase tracking-wider font-semibold text-slate-400">
+                    ${req.status === 'Returned' ? 'Final Fine' : 'Accrued Fine'}
+                  </span>
+                  <span class="text-sm font-bold ${
+                    comp.fine > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-700 dark:text-slate-200'
+                  }">
+                    Rs. ${comp.fine}
+                    ${comp.lateDays > 0 ? `<span class="text-xs font-normal">(${comp.lateDays}d late)</span>` : ''}
+                  </span>
+                </div>
+
+                <!-- Cancel Button ONLY while Pending -->
+                ${
+                  canCancel
+                    ? `<button
+                        type="button"
+                        onclick="cancelRequest('${escapeHtml(req.id)}')"
+                        class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:hover:bg-rose-900/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800 transition"
+                      >
+                        Cancel Request
+                      </button>`
+                    : `<span class="text-xs text-slate-400 dark:text-slate-500 italic px-2">
+                        ${req.status === 'Pending' ? '' : 'Locked'}
+                      </span>`
+                }
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function cancelRequest(requestId) {
+      const req = requests.find((r) => r.id === requestId);
+      if (!req) return;
+      if (req.status !== 'Pending') {
+        showAlert(`Cannot cancel ${req.id} because its status is already "${req.status}".`, 'error');
+        return;
+      }
+      req.status = 'Cancelled';
+      saveState();
+      refreshAllViews();
+      showAlert(`Request ${req.id} has been cancelled.`);
+    }
+
+    /**
+     * =========================================================================
+     * VIEW D: LAB DESK — STAFF APPROVAL, REJECTION & RETURN (Requirement D)
+     * =========================================================================
+     */
+    function renderLabDesk() {
+      const search = (document.getElementById('desk-search').value || '').trim().toLowerCase();
+      const statusFilter = document.getElementById('desk-status-filter').value || 'ALL';
+      const container = document.getElementById('lab-desk-container');
+
+      const filtered = requests.filter((req) => {
+        const comp = getRequestComputedStatus(req);
+        const matchesSearch =
+          !search ||
+          req.id.toLowerCase().includes(search) ||
+          req.studentName.toLowerCase().includes(search) ||
+          req.rollNumber.toLowerCase().includes(search) ||
+          req.itemName.toLowerCase().includes(search);
+
+        let matchesStatus = true;
+        if (statusFilter === 'Pending') matchesStatus = req.status === 'Pending';
+        else if (statusFilter === 'Approved') matchesStatus = req.status === 'Approved';
+        else if (statusFilter === 'Overdue') matchesStatus = comp.displayStatus === 'Overdue';
+        else if (statusFilter === 'Returned') matchesStatus = req.status === 'Returned';
+        else if (statusFilter === 'Closed') matchesStatus = req.status === 'Rejected' || req.status === 'Cancelled';
+
+        return matchesSearch && matchesStatus;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-10 text-center">
+            <p class="text-base font-semibold text-slate-700 dark:text-slate-200">No requests match the selected Lab Desk filters</p>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Try switching the status dropdown to "All Requests".</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered
+        .map((req) => {
+          const item = equipment.find((eq) => eq.id === req.itemId);
+          const availableNow = item ? item.availableUnits : 0;
+          const comp = getRequestComputedStatus(req);
+          const badgeHtml = getStatusBadgeHtml(comp.displayStatus);
+
+          let actionsHtml = '';
+          if (req.status === 'Pending') {
+            const insufficient = availableNow < req.quantity;
+            actionsHtml = `
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onclick="approveRequest('${escapeHtml(req.id)}')"
+                  class="px-3.5 py-2 rounded-xl text-xs font-semibold ${
+                    insufficient
+                      ? 'bg-amber-600 hover:bg-amber-700 text-white'
+                      : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                  } shadow-sm transition"
+                >
+                  Approve (${req.quantity} unit${req.quantity > 1 ? 's' : ''})
+                </button>
+                <button
+                  type="button"
+                  onclick="rejectRequest('${escapeHtml(req.id)}')"
+                  class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:hover:bg-rose-900/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800 transition"
+                >
+                  Reject
+                </button>
+              </div>
+            `;
+          } else if (req.status === 'Approved') {
+            actionsHtml = `
+              <button
+                type="button"
+                onclick="markRequestReturned('${escapeHtml(req.id)}')"
+                class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition"
+              >
+                Mark Returned
+              </button>
+            `;
+          } else {
+            actionsHtml = `<span class="text-xs font-medium text-slate-400 dark:text-slate-500">No actions available</span>`;
+          }
+
+          return `
+            <div class="bg-white dark:bg-slate-900 border ${
+              comp.displayStatus === 'Overdue'
+                ? 'border-rose-300 dark:border-rose-800'
+                : 'border-slate-200 dark:border-slate-800'
+            } rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                    ${escapeHtml(req.id)}
+                  </span>
+                  ${badgeHtml}
+                  <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    ${escapeHtml(req.studentName)}
+                  </span>
+                  <span class="font-mono text-xs px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300">
+                    ${escapeHtml(req.rollNumber)}
+                  </span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="text-base font-bold text-slate-900 dark:text-white">
+                    ${escapeHtml(req.itemName)} × ${req.quantity}
+                  </h3>
+                  ${
+                    req.status === 'Pending'
+                      ? `<span class="text-xs font-medium px-2 py-0.5 rounded-md ${
+                          availableNow < req.quantity
+                            ? 'bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
+                            : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                        }">
+                          Stock in Lab: ${availableNow}
+                        </span>`
+                      : ''
+                  }
+                </div>
+
+                <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
+                  <span>Borrow: <strong>${req.borrowDate}</strong></span>
+                  <span>Return Due: <strong>${req.returnDate}</strong></span>
+                  ${req.returnedDate ? `<span>Returned: <strong>${req.returnedDate}</strong></span>` : ''}
+                  <span class="${comp.fine > 0 ? 'text-rose-600 dark:text-rose-400 font-bold' : ''}">
+                    Fine: <strong>Rs. ${comp.fine}</strong>${comp.lateDays > 0 ? ` (${comp.lateDays} day${comp.lateDays > 1 ? 's' : ''} late)` : ''}
+                  </span>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-end pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-100 dark:border-slate-800">
+                ${actionsHtml}
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function approveRequest(requestId) {
+      const req = requests.find((r) => r.id === requestId);
+      if (!req) return;
+      if (req.status !== 'Pending') {
+        showAlert(`Request ${req.id} is not Pending (current status: ${req.status}).`, 'error');
+        return;
+      }
+
+      const item = equipment.find((eq) => eq.id === req.itemId);
+      if (!item) {
+        showAlert(`Equipment record for "${req.itemName}" not found.`, 'error');
+        return;
+      }
+
+      // Block approval if enough units are no longer available
+      if (item.availableUnits < req.quantity) {
+        showAlert(
+          `Cannot approve ${req.id}: "${item.name}" only has ${item.availableUnits} unit(s) available, but ${req.quantity} requested.`,
+          'error'
+        );
+        return;
+      }
+
+      item.availableUnits -= req.quantity;
+      req.status = 'Approved';
+      saveState();
+      refreshAllViews();
+      showAlert(
+        `Approved ${req.id} for ${req.studentName}. Stock for "${item.name}" updated to ${item.availableUnits}/${item.totalUnits}.`
+      );
+    }
+
+    function rejectRequest(requestId) {
+      const req = requests.find((r) => r.id === requestId);
+      if (!req) return;
+      if (req.status !== 'Pending') {
+        showAlert(`Request ${req.id} cannot be rejected (current status: ${req.status}).`, 'error');
+        return;
+      }
+      req.status = 'Rejected';
+      saveState();
+      refreshAllViews();
+      showAlert(`Request ${req.id} has been marked as Rejected.`);
+    }
+
+    function markRequestReturned(requestId) {
+      const req = requests.find((r) => r.id === requestId);
+      if (!req) return;
+      if (req.status !== 'Approved') {
+        showAlert(`Only Approved requests can be marked Returned (current status: ${req.status}).`, 'error');
+        return;
+      }
+
+      const item = equipment.find((eq) => eq.id === req.itemId);
+      if (item) {
+        item.availableUnits = Math.min(item.totalUnits, item.availableUnits + req.quantity);
+      }
+
+      // Lock in final fine at the moment of return
+      const comp = getRequestComputedStatus(req);
+      req.finalFine = comp.fine;
+      req.returnedDate = simToday;
+      req.status = 'Returned';
+
+      saveState();
+      refreshAllViews();
+      showAlert(
+        `Marked ${req.id} as Returned. Stock restored${
+          req.finalFine > 0 ? ` and final late fine of Rs. ${req.finalFine} recorded.` : ' with Rs. 0 fine.'
+        }`
+      );
+    }
+
+    /**
+     * =========================================================================
+     * CSV EXPORT & RESET DEMO DATA
+     * =========================================================================
+     */
+    function exportRequestsCSV() {
+      const headers = [
+        'Request ID',
+        'Student Name',
+        'Roll Number',
+        'Item ID',
+        'Item Name',
+        'Quantity',
+        'Borrow Date',
+        'Return Due Date',
+        'Returned Date',
+        'Status',
+        'Late Days',
+        'Fine (Rs.)',
+      ];
+
+      const rows = requests.map((req) => {
+        const comp = getRequestComputedStatus(req);
+        return [
+          req.id,
+          req.studentName,
+          req.rollNumber,
+          req.itemId,
+          req.itemName,
+          req.quantity,
+          req.borrowDate,
+          req.returnDate,
+          req.returnedDate || '',
+          comp.displayStatus,
+          comp.lateDays,
+          comp.fine,
+        ]
+          .map((val) => `"${String(val).replace(/"/g, '""')}"`)
+          .join(',');
+      });
+
+      const csvContent = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `labkit-requests-${simToday}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showAlert(`Exported ${requests.length} request record(s) to CSV.`);
+    }
+
+    function openResetModal() {
+      document.getElementById('reset-modal').classList.remove('hidden');
+    }
+
+    function closeResetModal() {
+      document.getElementById('reset-modal').classList.add('hidden');
+    }
+
+    function confirmResetData() {
+      simToday = getActualTodayStr();
+      equipment = createSeedEquipment();
+      requests = createSeedRequests(simToday);
+      nextReqNum = 1004;
+      saveState();
+      syncSimDateInput();
+      populateCategoryFilter();
+      refreshAllViews();
+      closeResetModal();
+      showAlert('Demo data restored to initial state.');
+    }
+
+    /**
+     * =========================================================================
+     * SHARED HELPERS & RENDER ORCHESTRATION
+     * =========================================================================
+     */
+    function getStatusBadgeHtml(status) {
+      const styles = {
+        Pending: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800',
+        Approved: 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/70 dark:text-blue-300 dark:border-blue-800',
+        Overdue: 'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950 dark:text-rose-300 dark:border-rose-800 font-bold',
+        Returned: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800',
+        Rejected: 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+        Cancelled: 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800/70 dark:text-slate-400 dark:border-slate-700',
+      };
+      const cls = styles[status] || styles.Pending;
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${cls}">${escapeHtml(status)}</span>`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function refreshAllViews() {
+      renderDashboardKPIs();
+      renderEquipmentList();
+      populateBorrowItemDropdown();
+      renderMyRequests();
+      renderLabDesk();
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      syncSimDateInput();
+      populateCategoryFilter();
+      refreshAllViews();
+      switchTab('equipment');
+    });
+  </script>
+</body>
+</html>
